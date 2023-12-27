@@ -31,7 +31,6 @@
 
 - 단점
   - lexical에 비해서는 커스텀의 자유도가 낮은 것 같음
-  - code syntax highlight 스타일이 
 
 --- 
 
