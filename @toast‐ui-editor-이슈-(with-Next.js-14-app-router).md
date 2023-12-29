@@ -53,11 +53,11 @@ toolbar css 클래스에 `flex-wrap: wrap !important` 를 작성하여 해결
 
 import { Editor, EditorProps } from "@toast-ui/react-editor"
 
-interface EditorWraaperProps extends EditorProps {
+interface EditorWrapperProps extends EditorProps {
   forwardedRef: React.ForwardedRef<Editor>
 }
 
-function EditorWrapper({ forwardedRef, ...props }: EditorWraaperProps) {
+function EditorWrapper({ forwardedRef, ...props }: EditorWrapperProps) {
   return <Editor ref={forwardedRef} {...props} />
 }
 
