@@ -106,6 +106,50 @@ import ToastUiEditor from "./editor/Editor"
 
 export { ToastUiEditor }
 ```
- 
 
+## dropdown toolbar & tooltip
+
+dropdown 툴바 관련된 css 수정하여 해결
+```css
+.toastui-editor-dropdown-toolbar {
+  max-width: 100% !important;
+  flex-wrap: wrap;
+  height: max-content !important;
+}
+```
+
+- wrap을 적용하여 넘칠경우 ... (more) 버튼이 나오게 하는 데 성공은 했으나 이후 기기 width에 따라 more 툴바에서 렌더링이 이상한 것을 발견, 라이브러리의 css는 480px 이하일 경우 `max-width: none` 으로 작성되어 있고 right를 통해 요소를 배치하다보니 앞의 일부가 잘려서 렌더링됨
+- overflow: auto를 통해 스크롤을 줄 경우 육안으로 보았을 때에는 스크롤해서 볼 수 있는 것 같지만, 오른쪽으로 스크롤 할 경우 tooltip 의 left가 싱크가 맞지 않아서 해당 버튼 보다 더 오른쪽으로 tooltip이 렌더링됨
+- 기존 툴바에 커스텀한 툴바 버튼들을 커스텀하게 렌더링 할 수 있지만, 툴바 자체를 커스텀해서 배치할 수 없음(기기 width에 따라 more버튼으로 툴바가 나오도록 하는 동작을 막을 방법이 없다고 생각됨)
+- 좌우 스크롤을 통해 높이를 많이 차지하지 않는 것을 지향하고 싶으나, 지금 현재는 오른쪽으로 스크롤 시 tootip 의 position을 어떻게 동기화되게 맞춰줄 수 있는 지 생각나지 않음
+- 수정된 css를 적용할 경우 높이가 늘어나며 여러줄을 차지하게 되지만, 현재로서는 라이브러리의 기존 동작을 크게 수정하지 않으면서 대응할 수 있는 최선의 방법이라고 생각됨... 
+
+![image](https://github.com/KernelSquare/Frontend/assets/110394773/bf547873-2828-40bf-9377-fc098503202b)
+
+
+## initialValue를 주지 않을 경우 Write Preview {placeholder 문자열} 이 설정됨 , spellcheck 가 적용 됨
+EditorWrapper 에서 useLayoutEffect를 적용하여 해결
+
+- `<br>` 등 태그를 입력해도 빨간 밑줄이 나옴, 적용하지 않는 것이 좋을 것 같다고 판단되어 rootElement의 spellcheck도 false로 설정 함
+
+```tsx
+function EditorWrapper({
+  forwardedRef,
+  mdTabVisible = true,
+  ...props
+}: EditorWrapperProps) {
+  /* ... */
+  useLayoutEffect(() => {
+    const editorRef = forwardedRef as MutableRefObject<Editor | null>
+
+    if (editorRef.current) {
+      editorRef.current.getRootElement().spellcheck = false
+
+      editorRef.current
+        .getInstance()
+        .setMarkdown(editorRef.current.props.initialValue ?? "")
+    }
+  }, []) /* eslint-disable-line */
+  /* ... */
+```
  
