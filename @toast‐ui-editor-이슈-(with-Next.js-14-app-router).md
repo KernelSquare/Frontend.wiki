@@ -25,12 +25,32 @@ next/dynamic (ssr: false) 으로 동적으로 import하여 해결
 감싸는 wrapper 컴포넌트를 만들고 해당 컴포넌트에 forwardRef에 전달된 ref를 전달하여 해결
 
 ## 인덱스 페이지에서 css import 할 경우 아이콘 이미지가 나오지 않는 문제
+- 근본적으로 해결하는 방법을 생각하느라, 다른 이슈들 보다 원인을 분석하고 해결하는데 시간이 더 소모 됨
+- 버튼의 base64이미지를 다운받고 에셋에 추가해서 사용
 
-진입점 파일을 만들고 해당 진입점에서 import 하여 해결 / 각각 사용하는 모듈(파일)에서 import 할 수도 있겠지만 에디터가 렌더링 되기 전에 결과적으로 한번만 css 가 적용되면 되기 때문에 진입점(index.tsx)을 활용함
+~~진입점 파일을 만들고 해당 진입점에서 import 하여 해결 / 각각 사용하는 모듈(파일)에서 import 할 수도 있겠지만 에디터가 렌더링 되기 전에 결과적으로 한번만 css 가 적용되면 되기 때문에 진입점(index.tsx)을 활용함~~
 
 - layout.tsx나 global.css 에서 import 할 경우 dev 모드에서는 정상적으로 아이콘이 나오지만, build 후 실행할 때에는 아이콘이 보이지 않음
 - toolbar요소 `background` 속성에 base64 인코딩된 주소가 있고 개발자 도구에서 해당 주소를 클릭시 확인도 되는데, 화면에는 나오지 않음
-- 정확한 원인은 모르겠지만, 이미지 스플릿팅 기법과 연관이 있는 것 같음
+- ~~정확한 원인은 모르겠지만, 이미지 스플릿팅 기법과 연관이 있는 것 같음~~
+- tailwindcss의 preflight 에서 button 요소에 `background: none` 이 적용되어 배경이미지가 적용이 되지 않았으며, 배경이미지가 적용되지 않기 때문에 toast ui에서 적용한 이미지 스플리팅 css 가 정상적으로 동작하지 않아 아이콘 이미지가 나오지 않은 것
+=> global.css에 css 적용하여 해결
+  - 해결하는데 사용된 개념은 css inherit(상속)
+  - preflight 이후 toast ui 의 button 기본 background를 상속받도록 override 하고, 툴바의 부모요소의 background를 툴바 아이콘 이미지로 지정하지만 버튼에서만 필요하므로 사이즈를 0으로 하여 버튼에서만 노출되도록 설정
+```css
+/*toast ui button 속성 재정의*/
+.toastui-editor-defaultUI [type="button"],
+.toastui-editor-defaultUI [type="reset"],
+.toastui-editor-defaultUI [type="submit"],
+.toastui-editor-defaultUI button {
+  background-image: inherit;
+}
+/*toast ui button icon 이미지 주소*/
+.toastui-editor-toolbar-group {
+  background-image: url("../assets/images/toolbarBackgrond.png");
+  background-size: 0;
+}
+```
 
 ## toolbar 가 넘칠경우 에디터 rootElement 에 overflow: visible 이 적용된 것 같이 렌더링 되어 화면 넓이를 초과할 경우 스크롤이 되는 현상 (toolbar wrapper를 뚫고 옆에 렌더링)
 
@@ -116,6 +136,18 @@ dropdown 툴바 관련된 css 수정하여 해결
   flex-wrap: wrap;
   height: max-content !important;
 }
+
+.toastui-editor-dropdown-toolbar .toastui-editor-toolbar-group {
+  flex-wrap: wrap;
+}
+```
+
+`tailwind css로 필요한 에디터에서만 wrapper에 독립적으로 적용`
+
+```tsx
+<div className={"... [&_.toastui-editor-defaultUI-toolbar]:!flex-wrap [&_.toastui-editor-dropdown-toolbar]:!max-w-full [&_.toastui-editor-dropdown-toolbar]:!h-max [&_.toastui-editor-dropdown-toolbar]:flex-wrap [&_.toastui-editor-toolbar-group]:flex-wrap ..."}>
+ {...}
+</div>
 ```
 
 - wrap을 적용하여 넘칠경우 ... (more) 버튼이 나오게 하는 데 성공은 했으나 이후 기기 width에 따라 more 툴바에서 렌더링이 이상한 것을 발견, 라이브러리의 css는 480px 이하일 경우 `max-width: none` 으로 작성되어 있고 right를 통해 요소를 배치하다보니 앞의 일부가 잘려서 렌더링됨
