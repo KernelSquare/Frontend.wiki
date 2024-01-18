@@ -184,4 +184,20 @@ function EditorWrapper({
   }, []) /* eslint-disable-line */
   /* ... */
 ```
+
+## autofocus false로 설정해도 자동 focus 되는 현상
+- useEffect를 통해 autofocus가 아닌 경우 에디터를 blur 함
+- initial value를 설정하기 위한 useLayoutEffect 로 인해 setMarkdown으로 에디터 상태가 업데이트되면서 자동으로 포커스가 생겼던 것 같음
+
+`EditorWrapper.tsx`
+```tsx
+ // ...
+useEffect(() => {
+    if (!autofocus) {
+      setTimeout(() => {
+        editorRef.current?.getInstance().blur()
+      }, 0)
+    }
+  }, [])
+```
  
